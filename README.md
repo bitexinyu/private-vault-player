@@ -5,6 +5,43 @@
 
 > GitHub：https://github.com/bitexinyu/private-vault-player ｜ 许可证：MIT
 
+## 项目定位
+
+夜匣不是“隐藏文件”的相册，也不是通用视频播放器。它是一个**本地优先的加密媒体保险库**：
+
+- 文件不离开设备：应用 Manifest 主动移除 `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE`，没有云同步、账号或统计；
+- 真加密：媒体、缩略图、字幕和 Room 数据库都加密；每个媒体独立密钥，1 MiB 分块 AES-256-GCM；
+- 能播放：视频不是整文件解密到临时目录，而是通过 `VaultDataSource` 边解密边读，支持随机 seek、后台播放和通知/锁屏控制；
+- 能管理：导入、导出、重命名、删除、播放进度；删除原件前先核验入库，Android 11+ 走系统删除授权；
+- 能容错：对部分旧 MP4 的 ADTS-in-MP4 音频封装做兼容拆帧，普通 MP4 直通。
+
+一句话：**它试图把“隐私保险库”和“真正可用的媒体播放器”同时做完，而不是二选一。**
+
+## 与常见方案的区别
+
+| 维度 | 常见私密相册 / 播放器 | 夜匣 |
+|---|---|---|
+| 网络 | 可能带云同步、账号、统计 | 不申请网络权限，完全本地 |
+| 加密范围 | 隐藏文件，或只加密媒体文件 | 媒体 + 缩略图 + 字幕 + SQLCipher 数据库 |
+| 播放 | 整文件解密到临时文件，或只支持小文件 | 分块解密、边读边播，支持 seek/后台 |
+| 导入 | 复制一份，原件处理含糊 | 核验入库后才删原件；二次确认 + MediaStore 授权 |
+| 播放兼容 | 严格按标准 MP4 解析 | 额外处理 ADTS-in-MP4 异常音频 |
+| 可审计性 | 闭源/依赖云 | 单模块 Android 工程，源码可审计 |
+
+**适合：** 想把私人照片/视频放在本机、要求不联网、又不想牺牲视频播放体验的人；想研究 Android 本地加密媒体存储的开发者。
+
+**不适合：** 需要云同步/多设备同步、在线流媒体、社交分享，或者希望“一键无脑导入所有格式”的场景。
+
+当前版本有意不做：云同步、导入断点续跑、`.vault` 备份、画中画、文件夹/标签/收藏管理；这些不是遗漏，而是阶段 2.3 的边界。
+
+## 先看哪里
+
+- 想判断能不能用：看下面的“安装与升级”“自己构建”；
+- 想看加密是否可信：`app/src/main/java/com/privatevault/player/crypto/`；
+- 想看视频为什么能边解密边播：`player/VaultDataSource.kt`、`player/AdtsNormalizingMp4Extractor.kt`；
+- 想看导入/导出/删除原件的安全边界：`transfer/ImportManager.kt`、`transfer/OriginalDeleter.kt`；
+- 想看数据库和密钥生命周期：`storage/VaultDatabaseHolder.kt`、`storage/VaultSessionManager.kt`。
+
 阶段 2 在阶段 1.1 的 PIN / 生物识别解锁与隐私基线之上，新增了：
 
 - 分块 AES-256-GCM 加密存储（每文件独立密钥，每块 1 MiB、随机 nonce，AAD 绑定头、块序号、末块标记）
