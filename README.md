@@ -19,6 +19,15 @@
 
 **状态：** 这是一套可运行、可构建的单模块 Android 工程，不是 UI 原型或框架；核心播放链路已在 Redmi K70 真机验证，JVM 单元测试 85/85 通过。
 
+## 视频无法播放问题：已解决
+
+**旧视频打开后从头一直缓冲、拖到末尾附近才能播放的问题已经修复。**
+
+- 根因：部分旧 MP4 的 `mp4a` 音频样本实际存放 ADTS AAC，且一个样本打包多帧；Media3 默认按普通 AAC 处理，音频解码器无法就绪。
+- 修复：新增 `AdtsNormalizingMp4Extractor`，把打包样本拆成单帧 AAC、重算时间戳、处理首个 `Lavc` 元数据帧和尾部不足样本；普通 AAC 直通。
+- 真机验证（Redmi K70 / Android 16）：从头播放、暂停/继续、拖动、结尾自动连播、切换、后台播放均通过；JVM 单元测试 85/85。
+- 参考 APK：[GitHub Releases](https://github.com/bitexinyu/private-vault-player/releases/tag/v0.4.0-stage2.3-video-fix)（**debug 签名，仅供验证/参考，不适合作为唯一敏感数据的正式包；不能覆盖手机上签名不同的旧版**）。
+
 ## 与常见方案的区别
 
 | 维度 | 常见私密相册 / 播放器 | 夜匣 |
